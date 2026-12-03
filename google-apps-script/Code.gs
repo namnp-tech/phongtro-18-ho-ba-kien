@@ -82,6 +82,7 @@ function saveReview_(d) {
     sh.appendRow(REVIEW_HEADERS);
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, REVIEW_HEADERS.length).setFontWeight('bold').setBackground('#E4C93C');
+    addPublishDropdown_(sh);
   }
   sh.appendRow([
     new Date(),
@@ -97,8 +98,40 @@ function saveReview_(d) {
 }
 
 // Mở link Web App trên trình duyệt để kiểm tra script đang chạy
+// Website gọi link này để lấy các đánh giá đã duyệt.
 function doGet() {
-  return json_({ ok: true, version: 2, message: 'Script nhận phiếu và đánh giá đang hoạt động' });
+  let reviews = [];
+  try { reviews = publishedReviews_(); } catch (e) { /* chưa có tab Đánh giá */ }
+  return json_({ ok: true, version: 3, message: 'Script nhận phiếu và đánh giá đang hoạt động', reviews: reviews });
+}
+
+/**
+ * Chỉ trả về đánh giá có "Đồng ý đăng" = Có VÀ "Đã đăng lên web" = Có.
+ * Không bao giờ trả về số điện thoại. Mới nhất lên trước, tối đa 30 đánh giá.
+ */
+function publishedReviews_() {
+  const sh = getSpreadsheet_().getSheetByName(REVIEW_SHEET);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, REVIEW_HEADERS.length).getValues();
+  const yes = v => v === true || /^(có|co|x|yes|ok)$/i.test(String(v).trim());
+  const tz = Session.getScriptTimeZone() || 'Asia/Ho_Chi_Minh';
+  return rows
+    .filter(r => yes(r[6]) && yes(r[7]) && r[1] && r[5])
+    .map(r => ({
+      name: String(r[1]).replace(/^'/, '').slice(0, 60),
+      relation: String(r[3]).replace(/^'/, ''),
+      stars: Math.max(1, Math.min(5, Math.round(Number(r[4])) || 5)),
+      text: String(r[5]).replace(/^'/, '').slice(0, 800),
+      time: r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'MM/yyyy') : ''
+    }))
+    .reverse()
+    .slice(0, 30);
+}
+
+// Ô chọn Có / Không cho cột "Đã đăng lên web"
+function addPublishDropdown_(sh) {
+  const rule = SpreadsheetApp.newDataValidation().requireValueInList(['Có', 'Không'], true).setAllowInvalid(true).build();
+  sh.getRange(2, 8, sh.getMaxRows() - 1, 1).setDataValidation(rule);
 }
 
 /**
@@ -132,6 +165,8 @@ function setup() {
   }
   const first = ss.getSheets()[0];
   if (first.getName() !== SHEET_NAME && first.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(first);
+  const rv = ss.getSheetByName(REVIEW_SHEET);
+  if (rv) addPublishDropdown_(rv);
   Logger.log('Trang tính lưu phiếu: ' + ss.getUrl());
 }
 

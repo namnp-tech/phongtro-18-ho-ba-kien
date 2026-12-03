@@ -757,13 +757,16 @@ const REVIEW_FORM_ON = true;
 (function(){
   const list = document.getElementById('rv-list');
   const starStr = n => '★'.repeat(n) + '☆'.repeat(5-n);
-  if(!REVIEWS.length){
-    const p = document.createElement('p');
-    p.className = 'rv-empty';
-    p.textContent = 'Chưa có đánh giá nào được đăng. Nếu bạn đã ở hoặc đã xem phòng, hãy là người đầu tiên chia sẻ cảm nhận.';
-    list.appendChild(p);
-  } else {
-    REVIEWS.forEach(r=>{
+  function render(items){
+    list.textContent = '';
+    if(!items.length){
+      const p = document.createElement('p');
+      p.className = 'rv-empty';
+      p.textContent = 'Chưa có đánh giá nào được đăng. Nếu bạn đã ở hoặc đã xem phòng, hãy là người đầu tiên chia sẻ cảm nhận.';
+      list.appendChild(p);
+      return;
+    }
+    items.forEach(r=>{
       const fig = document.createElement('figure'); fig.className='rv';
       const s = document.createElement('div'); s.className='stars';
       const n = Math.max(1,Math.min(5,Number(r.stars)||5));
@@ -774,6 +777,14 @@ const REVIEW_FORM_ON = true;
       const meta = document.createElement('span'); meta.textContent = [r.relation, r.time].filter(Boolean).join(' · '); c.appendChild(meta);
       fig.append(s,q,c); list.appendChild(fig);
     });
+  }
+  render(REVIEWS);
+  // Tải thêm đánh giá đã duyệt trong Google Sheets (cột "Đã đăng lên web" = Có)
+  if(window.PT_SHEET_URL){
+    fetch(window.PT_SHEET_URL).then(r=>r.json()).then(j=>{
+      const fromSheet = Array.isArray(j && j.reviews) ? j.reviews.filter(r=>r && r.name && r.text) : [];
+      if(fromSheet.length) render(fromSheet.concat(REVIEWS));
+    }).catch(()=>{});
   }
 
   const form = document.getElementById('rv-form');
