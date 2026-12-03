@@ -149,7 +149,8 @@ section.blk{padding-block:64px}
 
 /* form */
 .form-band{background:var(--wall-soft);padding-block:64px}
-.form-grid{display:grid;grid-template-columns:.8fr 1.4fr;gap:40px;align-items:start}
+.form-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:40px;align-items:start}
+@media (max-width:860px){.form-grid{grid-template-columns:minmax(0,1fr);gap:24px}}
 .form-aside p{color:var(--muted);margin-top:12px}
 .form-aside .steps{margin-top:22px;display:grid;gap:12px;padding:0;list-style:none;counter-reset:s}
 .form-aside .steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;font-size:.95rem}
@@ -158,9 +159,10 @@ form.card{background:var(--card);border:1px solid var(--line);border-radius:18px
 fieldset{border:0;padding:0;margin:0;display:grid;gap:16px;min-width:0}
 legend{font-family:var(--font-display);font-weight:800;font-size:1.15rem;padding:0;margin-bottom:4px;display:flex;align-items:center;gap:10px}
 legend small{font:600 .72rem var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--wood)}
-.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .full{grid-column:1/-1}
-@media (max-width:620px){.fgrid{grid-template-columns:1fr}form.card{padding:20px}}
+.budget input{min-width:0}
+@media (max-width:620px){.fgrid{grid-template-columns:minmax(0,1fr)}form.card{padding:20px}}
 .field{display:grid;gap:6px;min-width:0}
 .field > label,.field > .lbl{font-weight:600;font-size:.93rem}
 .req{color:var(--err)}
