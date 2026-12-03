@@ -26,7 +26,7 @@ function doPost(e) {
     if (d.website) return json_({ ok: true });
     if (!d.name || !d.phone) return json_({ ok: false, error: 'Thiếu họ tên hoặc số điện thoại' });
 
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const ss = getSpreadsheet_();
     const sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
     if (sh.getLastRow() === 0) {
       sh.appendRow(HEADERS);
@@ -63,6 +63,40 @@ function doPost(e) {
 // Mở link Web App trên trình duyệt để kiểm tra script đang chạy
 function doGet() {
   return json_({ ok: true, message: 'Script nhận phiếu đang hoạt động' });
+}
+
+/**
+ * Dùng trang tính gắn với script (nếu tạo từ Google Sheets),
+ * nếu không có thì tự tạo 1 trang tính mới trong Google Drive và nhớ lại ID.
+ */
+function getSpreadsheet_() {
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('SHEET_ID');
+  if (id) {
+    try { return SpreadsheetApp.openById(id); } catch (e) { /* đã bị xoá: tạo lại */ }
+  }
+  const ss = SpreadsheetApp.create('Khách đăng ký phòng 18 Hồ Bá Kiện');
+  props.setProperty('SHEET_ID', ss.getId());
+  return ss;
+}
+
+/**
+ * Chạy hàm này 1 lần trong trình soạn Apps Script (nút ▶ Chạy)
+ * để cấp quyền và tạo sẵn trang tính. Link trang tính hiện ở "Nhật ký thực thi".
+ */
+function setup() {
+  const ss = getSpreadsheet_();
+  const sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(HEADERS);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold').setBackground('#E4C93C');
+  }
+  const first = ss.getSheets()[0];
+  if (first.getName() !== SHEET_NAME && first.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(first);
+  Logger.log('Trang tính lưu phiếu: ' + ss.getUrl());
 }
 
 // Cắt độ dài và chặn nội dung bị hiểu nhầm thành công thức (=, +, -, @)
