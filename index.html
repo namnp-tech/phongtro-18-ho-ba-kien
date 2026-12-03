@@ -188,6 +188,8 @@ textarea{min-height:84px;resize:vertical}
 .err{color:var(--err);font-size:.82rem;min-height:0}
 .err:empty{display:none}
 .submit-row{display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.submit-row .btn:disabled{opacity:.6;cursor:wait}
 .submit-row .btn{background:var(--steel);color:#F3F1EA;padding:14px 26px}
 .submit-row p{font-size:.82rem;color:var(--muted);max-width:42ch}
 
@@ -370,7 +372,7 @@ footer b{color:#F3F1EA}
         <p>Mất khoảng 1 phút. Phòng đẹp giá tốt hết nhanh, đăng ký sớm để được ưu tiên xem phòng.</p>
         <ol class="steps">
           <li>Điền phiếu bên cạnh</li>
-          <li>Gửi phiếu qua Zalo 0919 226 505</li>
+          <li>Bấm gửi, chủ nhà nhận phiếu ngay (cần gấp thì nhắn thêm Zalo 0919 226 505)</li>
           <li>Hẹn lịch xem phòng miễn phí</li>
         </ol>
       </div>
@@ -457,9 +459,10 @@ footer b{color:#F3F1EA}
             </div>
           </fieldset>
 
+          <div class="hp" aria-hidden="true"><label for="f-website">Website</label><input type="text" id="f-website" name="website" tabindex="-1" autocomplete="off"></div>
           <div class="submit-row">
             <p>Thông tin chỉ dùng để tư vấn phòng cho bạn, không chia sẻ cho bên khác.</p>
-            <button class="btn" type="submit" id="f-submit">Tạo phiếu đăng ký</button>
+            <button class="btn" type="submit" id="f-submit">Gửi phiếu đăng ký</button>
           </div>
         </form>
 
@@ -501,6 +504,8 @@ footer b{color:#F3F1EA}
 
 <script>
 (function(){
+  /* Link Web App của Google Apps Script (kết thúc bằng /exec). Để trống = chỉ gửi qua Zalo. */
+  const SHEET_URL = '';
   const $ = (s)=>document.querySelector(s);
   const fmtM = (n)=> n.toLocaleString('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1});
   const fmtD = (n)=> Math.round(n/1000)*1000;
@@ -614,6 +619,22 @@ footer b{color:#F3F1EA}
     const st=$('#r-status');
     st.className='status warn';
     st.innerHTML='Bước cuối: bấm <b>&nbsp;Sao chép phiếu&nbsp;</b> rồi dán vào Zalo <b>&nbsp;0919 226 505</b> để được hẹn xem phòng.';
+    if(SHEET_URL){
+      const btn=$('#f-submit'); btn.disabled=true; btn.textContent='Đang gửi…';
+      let sent=false;
+      try{
+        // Gửi 1 lần duy nhất (no-cors): request tới được Google là coi như đã gửi, tránh ghi trùng dòng
+        await fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...d, website:$('#f-website').value})});
+        sent=true;
+      }catch(_){ sent=false; }
+      btn.disabled=false; btn.textContent='Gửi phiếu đăng ký';
+      if(sent){
+        st.className='status';
+        st.innerHTML='Đã gửi phiếu thành công. Chủ nhà sẽ liên hệ bạn sớm. Cần xem phòng gấp, nhắn thêm Zalo <b>&nbsp;0919 226 505</b>.';
+      }else{
+        st.innerHTML='Chưa gửi được phiếu do lỗi mạng. Bạn bấm <b>&nbsp;Sao chép phiếu&nbsp;</b> rồi dán vào Zalo <b>&nbsp;0919 226 505</b> nhé.';
+      }
+    }
     form.hidden=true; $('#result').hidden=false; $('#result').scrollIntoView({behavior:'smooth',block:'start'});
     if(db && uid){
       try{ await db.doc('leads/'+uid).set(d);
