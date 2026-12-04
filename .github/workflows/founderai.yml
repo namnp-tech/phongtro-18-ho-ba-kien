@@ -1,0 +1,22 @@
+name: Tạo bản cho Founder AI
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'scripts/build-founderai.sh']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/build-founderai.sh
+      - name: Commit nếu có thay đổi
+        run: |
+          if git diff --quiet -- founderai.html && git ls-files --error-unmatch founderai.html >/dev/null 2>&1; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add founderai.html
+          git commit -m "Cập nhật founderai.html"
+          git push
